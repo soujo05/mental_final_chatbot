@@ -3,6 +3,7 @@ import Home from './pages/Home'
 import Chat from './pages/Chat'
 import Dashboard from './pages/Dashboard'
 import Health from './pages/Health'
+import Resources from './pages/Resources'
 import Profile from './pages/Profile'
 import Login from './pages/Login'
 import Register from './pages/Register'
@@ -22,18 +23,29 @@ function App() {
   const { token } = useAuth()
   return (
     <div className="layout">
-      <nav className="nav container">
-        <div className="brand"><span>🧠</span>Mentara</div>
-        <div>
-          <Link to="/">Home</Link>
-          <Link to="/chat">Chat with Mindy</Link>
-          <Link to="/dashboard">Dashboard</Link>
-          <Link to="/health">Health</Link>
-          <Link to="/profile">Profile</Link>
-        </div>
-        <div>
-          {token ? <Link className="btn" to="/profile">Signed In</Link> : <Link className="btn" to="/login">Sign In</Link>}
-          <a className="btn primary" href="/register">Get Started</a>
+      <nav className="nav">
+        <div className="container">
+          <div className="nav-content">
+            <div className="brand">
+              <span>🧠</span> Mentara
+            </div>
+            <div className="nav-links">
+              <Link to="/">Home</Link>
+              <Link to="/chat">Chat</Link>
+              <Link to="/dashboard">Dashboard</Link>
+              <Link to="/health">Health</Link>
+              <Link to="/resources">Resources</Link>
+              <Link to="/profile">Profile</Link>
+            </div>
+            <div className="nav-actions">
+              {token ? (
+                <Link className="btn" to="/profile">Signed In</Link>
+              ) : (
+                <Link className="btn" to="/login">Sign In</Link>
+              )}
+              <Link className="btn primary" to="/register">Get Started</Link>
+            </div>
+          </div>
         </div>
       </nav>
 
@@ -45,12 +57,13 @@ function App() {
           <Route path="/chat" element={token ? <Chat /> : <Navigate to="/login" replace />} />
           <Route path="/dashboard" element={token ? <Dashboard /> : <Navigate to="/login" replace />} />
           <Route path="/health" element={token ? <Health /> : <Navigate to="/login" replace />} />
+          <Route path="/resources" element={<Resources />} />
           <Route path="/profile" element={token ? <Profile /> : <Navigate to="/login" replace />} />
         </Routes>
       </main>
 
       <footer className="footer">
-        <div className="container">© {new Date().getFullYear()} MindEase</div>
+        <div className="container">© {new Date().getFullYear()} Mentara</div>
       </footer>
     </div>
   )

@@ -17,7 +17,7 @@ load_dotenv()
 genai.configure(api_key=os.getenv("GEMINI_API_KEY"))
 
 # Use Gemini-1.5-Pro for better reasoning, or Flash for cheaper/faster results
-MODEL_NAME = "gemini-2.5-flash"
+MODEL_NAME = "gemini-2.5-pro"
 model = genai.GenerativeModel(MODEL_NAME)
 
 
@@ -208,19 +208,30 @@ class MentalHealthAI:
             return ["How are you feeling overall?", "What would help you feel even better?"]
 
     def generate_insights(self, db: Session, user: User) -> List[AIInsight]:
-        """Generate reflective insights using Gemini (optional enhancement)."""
-        user_context = self.get_user_context(db, user, days=30)
+        """Generate quick insights using minimal data for faster response."""
+        # Use only 7 days of data and limit message count for faster processing
+        user_context = self.get_user_context(db, user, days=7)
+        
+        # Simplify context - only include essential data
+        simplified_context = {
+            "recent_moods": user_context["recent_moods"][:5],  # Last 5 mood entries
+            "recent_sleep": user_context["recent_sleep"][:5],  # Last 5 sleep entries
+            "message_count": len(user_context["recent_messages"])
+        }
+        
         insight_prompt = f"""
-        Based on the user's recent data (messages, moods, sleep, health),
-        generate up to 3 short mental health insights or observations.
-        Example: "Your mood has improved this week compared to last week."
-        Data: {json.dumps(user_context)}
+        Generate 2-3 brief mental health insights based on this data:
+        Moods: {simplified_context['recent_moods']}
+        Sleep: {simplified_context['recent_sleep']}
+        Chat activity: {simplified_context['message_count']} recent messages
+        
+        Respond with simple, actionable insights. One per line.
         """
         try:
             response = model.generate_content(insight_prompt)
             insights_text = [
-                line for line in response.text.strip().split("\n")
-                if line.strip() and not line.lower().startswith("here are")
+                line.strip() for line in response.text.strip().split("\n")
+                if line.strip() and len(line.strip()) > 10
             ]
             return [
                 {
@@ -229,7 +240,7 @@ class MentalHealthAI:
                     "title": f"Insight {i+1}",
                     "description": txt.strip(),
                     "confidence_score": 0.7,
-                    "data_sources": ["user_context"],
+                    "data_sources": ["recent_data"],
                     "actionable_items": [],
                     "created_at": datetime.utcnow(),
                     "id": i + 1

@@ -352,3 +352,90 @@ async def _identify_risk_factors(db: Session, user: User) -> List[str]:
             break
     
     return risk_factors
+
+@router.get("/recent-activity")
+async def get_recent_activity(
+    current_user: User = Depends(get_current_active_user),
+    db: Session = Depends(get_db)
+):
+    """Get recent user activity for dashboard."""
+    try:
+        # Get recent mood entries
+        recent_moods = db.query(MoodEntry).filter(
+            MoodEntry.user_id == current_user.id
+        ).order_by(MoodEntry.created_at.desc()).limit(3).all()
+        
+        # Get recent sleep entries
+        recent_sleep = db.query(SleepData).filter(
+            SleepData.user_id == current_user.id
+        ).order_by(SleepData.created_at.desc()).limit(2).all()
+        
+        # Get recent messages
+        recent_messages = db.query(Message).filter(
+            Message.user_id == current_user.id,
+            Message.is_user_message == True
+        ).order_by(Message.created_at.desc()).limit(2).all()
+        
+        activities = []
+        
+        # Add mood activities
+        for mood in recent_moods:
+            activities.append({
+                "id": mood.id,
+                "type": "mood",
+                "description": f"Logged mood: {mood.mood_score}/10",
+                "timestamp": _format_timestamp(mood.created_at),
+                "icon": "😊"
+            })
+        
+        # Add sleep activities
+        for sleep in recent_sleep:
+            activities.append({
+                "id": sleep.id + 1000,  # Offset to avoid ID conflicts
+                "type": "sleep",
+                "description": f"Slept {sleep.sleep_duration_hours:.1f} hours",
+                "timestamp": _format_timestamp(sleep.created_at),
+                "icon": "😴"
+            })
+        
+        # Add chat activities
+        for message in recent_messages:
+            activities.append({
+                "id": message.id + 2000,  # Offset to avoid ID conflicts
+                "type": "chat",
+                "description": "Chat session with Mindy",
+                "timestamp": _format_timestamp(message.created_at),
+                "icon": "💬"
+            })
+        
+        # Sort by timestamp (most recent first)
+        activities.sort(key=lambda x: x["timestamp"], reverse=True)
+        
+        return activities[:5]  # Return top 5 most recent activities
+        
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Failed to fetch recent activity"
+        )
+
+def _format_timestamp(timestamp) -> str:
+    """Format timestamp to human-readable format."""
+    from datetime import datetime, timezone
+    
+    now = datetime.now(timezone.utc)
+    if timestamp.tzinfo is None:
+        timestamp = timestamp.replace(tzinfo=timezone.utc)
+    
+    diff = now - timestamp
+    
+    if diff.days > 0:
+        return f"{diff.days} day{'s' if diff.days > 1 else ''} ago"
+    elif diff.seconds > 3600:
+        hours = diff.seconds // 3600
+        return f"{hours} hour{'s' if hours > 1 else ''} ago"
+    elif diff.seconds > 60:
+        minutes = diff.seconds // 60
+        return f"{minutes} minute{'s' if minutes > 1 else ''} ago"
+    else:
+        return "Just now"

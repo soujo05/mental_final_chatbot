@@ -1,4 +1,15 @@
-# Frontend (if you later connect Vite/React)
+# dependencies
 node_modules/
+
+# production build
 dist/
-*.lock
+
+# misc
+.DS_Store
+*.local
+.env
+.env.local
+
+# editor
+.vscode/
+.idea/
